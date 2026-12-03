@@ -35,7 +35,7 @@ def team_page(team, season, standing, stale, config):
     phase = txt(season.get("phase"))
     status = {"offseason": "OFFSEASON", "preseason": "PRESEASON", "playoffs": "PLAYOFFS"}.get(phase, "")
     label = txt(standing.get("label"))
-    footer = "STALE" if stale else (label or status or "STANDINGS N/A")
+    footer = "STALE" if stale else (label or status or ("REG SEASON" if record else "STANDINGS N/A"))
     subtitle = txt(season.get("label"))
     return render.Box(width = 64, height = 32, child = render.Column(children = [
         render.Row(children = [
