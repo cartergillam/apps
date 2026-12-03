@@ -8,24 +8,27 @@ load("schema.star", "schema")
 FONT = "CG-pixel-3x5-mono"
 
 def main(config):
-    raw = config.get("$overview_data", "")
-    data = obj(json.decode(raw)) if raw else {}
-    team = obj(data.get("team"))
-    stale = data.get("stale") == True
     pages = []
-    if team:
-        pages.append(team_page(team, obj(data.get("season")), obj(data.get("standing")), stale, config))
-    upcoming = obj(data.get("nextGame"))
-    previous = obj(data.get("lastGame"))
-    if useful_game(upcoming):
-        pages.append(next_page(upcoming, stale, config))
-    if useful_game(previous):
-        pages.append(last_page(previous, stale, config))
+    raw = config.get("$overview_data", "")
+    multiple = config.get("$overview_teams", "")
+    reports = json.decode(multiple) if multiple else [json.decode(raw)] if raw else []
+    for report in reports:
+        data = obj(report)
+        team = obj(data.get("team"))
+        stale = data.get("stale") == True
+        if team:
+            pages.append(team_page(team, obj(data.get("season")), obj(data.get("standing")), stale, config))
+        upcoming = obj(data.get("nextGame"))
+        previous = obj(data.get("lastGame"))
+        if useful_game(upcoming):
+            pages.append(next_page(upcoming, stale, config))
+        if useful_game(previous):
+            pages.append(last_page(previous, stale, config))
     if not pages:
         pages = [message("NFL OVERVIEW", "CHOOSE TEAM" if config.get("teamid", "2") == "" else "UNAVAILABLE")]
     if len(pages) == 1:
         return render.Root(child = pages[0])
-    return render.Root(delay = 5000, show_full_animation = True, child = render.Animation(children = pages))
+    return render.Root(delay = min(5000, 24000 // len(pages)), show_full_animation = True, child = render.Animation(children = pages))
 
 def team_page(team, season, standing, stale, config):
     record = txt(obj(season.get("record")).get("display"))
@@ -132,6 +135,7 @@ def score(value):
 def get_schema():
     return schema.Schema(version = "1", fields = [
         schema.Dropdown(id = "teamid", name = "Favorite Team", desc = "Follow one team through its season, next game and last result.", icon = "star", default = "2", options = team_options()),
+        schema.Text(id = "additional_teams", name = "Additional Teams", desc = "Enter up to three team abbreviations for this league, separated by commas.", icon = "star", default = ""),
         schema.Dropdown(id = "team_color_background_style", name = "Team Background", desc = "Color behind the team logos.", icon = "palette", default = "dim", options = [
             schema.Option(display = "Off", value = "off"),
             schema.Option(display = "Dim", value = "dim"),

@@ -79,6 +79,15 @@ for league,favorite,other,record,standing in [('nhl','TOR','BOS','32-18-6','#3 A
     subprocess.run(['pixlet','schema',str(app),'--output',str(directory/'schema.json')],check=True)
     schema=json.loads((directory/'schema.json').read_text())
     assert len(schema['schema'][0]['options'])==(30 if league=='nba' else 32)
+    two_teams = [base, {**season, 'team': b}]
+    multi_path = directory / 'multiple-teams.webp'
+    subprocess.run(['pixlet', 'render', str(app), '$overview_data=' + json.dumps(base),
+                    '$overview_teams=' + json.dumps(two_teams), '--output', str(multi_path)], check=True)
+    with Image.open(multi_path) as im:
+        assert im.n_frames == 4, (league, im.n_frames)
+        first = im.convert('RGB')
+        im.seek(3)
+        assert ImageChops.difference(first, im.convert('RGB')).getbbox(), league
     selected=[('team',0),('next',0),('last-win',0),('last-ot',0),('last-so' if league=='nhl' else 'last-2ot',0),('last-tie',0),('logo-missing',0),('stale',0),('offseason',0),('preseason',0),('last-high-score',0),('next-postponed',0),('background-off',0),('background-full',0),('standings-unavailable',0),('next-missing-timestamp',0),('wide-logo',0),('tall-logo',0),('null',0),('partial',0),('last-logo-missing',0)]
     montage=Image.new('RGB',(816,165*((len(selected)+2)//3)),(24,24,24));draw=ImageDraw.Draw(montage)
     for i,(name,frame) in enumerate(selected):
